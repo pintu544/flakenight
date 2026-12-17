@@ -1,6 +1,7 @@
 import {appendFileSync, existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, openSync, fsyncSync, closeSync, readFileSync as rf, ftruncateSync, statSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 
+export function safeDir(dir){const d=String(dir||'runs/local');if(d.includes('..')||!/^[A-Za-z0-9/_.-]+$/.test(d))throw new Error('unsafe dir');return d;}
 export function classify(s) {
   const n = s.pass + s.fail;
   return n >= 20 && s.pass > 0 && s.fail > 0 && (s.flips >= 2 || s.fail / n >= 0.02);
@@ -13,7 +14,7 @@ export function score(stats, labels) {
   }
   return {tp, fp, fn, precision: tp + fp ? tp / (tp + fp) : null, recall: tp + fn ? tp / (tp + fn) : null};
 }
-export function checkpoint(dir, state) {
+export function checkpoint(dir, state) { dir=safeDir(dir);
   mkdirSync(dir, {recursive: true});
   const t = `${dir}/state.json.tmp`;
   writeFileSync(t, JSON.stringify(state, null, 2));
@@ -29,7 +30,7 @@ function applyResults(stats, results) {
 }
 // cycles.jsonl is source of truth: a kill between append and state rename
 // never re-executes a completed cycle.
-export function loadState(dir) {
+export function loadState(dir) { dir=safeDir(dir);
   const log = `${dir}/cycles.jsonl`;
   if (existsSync(log)) {
     const stats = {}, seen = new Set();
@@ -47,8 +48,8 @@ export function loadState(dir) {
   try { return JSON.parse(readFileSync(`${dir}/state.json`, 'utf8')); }
   catch { return {lastCycle: 0, stats: {}}; }
 }
-export function repairTail(dir){const log=`${dir}/cycles.jsonl`;if(!existsSync(log))return 0;const buf=rf(log);if(!buf.length||buf[buf.length-1]===10)return 0;const cut=buf.lastIndexOf(10)+1;const fd=openSync(log,'r+');try{ftruncateSync(fd,cut);fsyncSync(fd)}finally{closeSync(fd)}return buf.length-cut}
-export function runCycle(dir, cycleId, results) { repairTail(dir);
+export function repairTail(dir){dir=safeDir(dir);const log=`${dir}/cycles.jsonl`;if(!existsSync(log))return 0;const buf=rf(log);if(!buf.length||buf[buf.length-1]===10)return 0;const cut=buf.lastIndexOf(10)+1;const fd=openSync(log,'r+');try{ftruncateSync(fd,cut);fsyncSync(fd)}finally{closeSync(fd)}return buf.length-cut}
+export function runCycle(dir, cycleId, results) { dir=safeDir(dir); repairTail(dir);
   const s = loadState(dir);
   if (cycleId <= s.lastCycle) return {skipped: true};
   mkdirSync(dir, {recursive: true});
@@ -62,7 +63,7 @@ export function runCycle(dir, cycleId, results) { repairTail(dir);
   checkpoint(dir, s);
   return {skipped: false, stats: s.stats};
 }
-export function runSeededCycle(dir) {
+export function runSeededCycle(dir) { dir=safeDir(dir);
   const cycleId = loadState(dir).lastCycle + 1;
   const started = Date.now();
   const out = spawnSync(process.execPath, ['--test', 'tests/seeded.test.mjs'], {
