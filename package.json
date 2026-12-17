@@ -1,0 +1,1 @@
+{"name":"flakenight","version":"0.1.0","type":"module","private":true,"description":"Overnight flaky-test crew: Omega runner/analyst, Tirion fixer, SonarQube gate","scripts":{"test":"node --test tests/runner.test.mjs","runner":"node src/runner.mjs","report":"node src/report.mjs"},"engines":{"node":">=22"}}
