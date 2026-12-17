@@ -7,10 +7,10 @@ export const OMEGA_ENDPOINT = process.env.OMEGA_ENDPOINT ||
   'https://api.tokenfactory.nebius.com/v1/chat/completions';
 
 export function parseDecision(text) {
-  const m = String(text || '').match(/\{[\s\S]*\}/);
-  if (!m) return null;
+  const t=String(text||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');
+  if (a<0||b<=a) return null;
   try {
-    const d = JSON.parse(m[0]);
+    const d = JSON.parse(t.slice(a,b+1));
     if (typeof d.handOffToTirion !== 'boolean' || typeof d.reason !== 'string') return null;
     return {handOffToTirion: d.handOffToTirion, reason: d.reason.slice(0, 300)};
   } catch { return null; }

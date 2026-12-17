@@ -14,7 +14,7 @@ export async function unattended({dir='runs/local', cycles=+(process.env.CYCLES|
   emit({ts:new Date().toISOString(),event:'start',pid:process.pid,fromCycle:loadState(dir).lastCycle,target:cycles});
   const done=[];
   try{
-    while(loadState(dir).lastCycle<cycles && !stopped){
+    for(;;){if(stopped||loadState(dir).lastCycle>=cycles)break;
       const r=cycleFn(dir);
       const last=loadState(dir).lastCycle>=cycles;
       const row={ts:new Date().toISOString(),cycleId:r.cycleId,skipped:!!r.skipped,
