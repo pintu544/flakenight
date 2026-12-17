@@ -1,0 +1,41 @@
+{
+  "backend": "nebius",
+  "description": "Overnight flaky-test crew: Omega runner/analyst/fixer/reporter, Tirion fixer, SonarQube gate",
+  "gate": "SonarQube Cloud quality gate, fail-closed gate.json, PR only on OK for exact SHA, human merges",
+  "id": "flakenight",
+  "memory": {
+    "path": "runs/local/memory.json",
+    "description": "per-test flake history",
+    "enabled": true
+  },
+  "model": "google/gemma-3-27b-it",
+  "name": "FlakeNight",
+  "workflow": {
+    "steps": [
+      {
+        "command": "node src/runner.mjs runs/local",
+        "id": "runner",
+        "kind": "deterministic"
+      },
+      {
+        "command": "node src/omega-workflow.mjs runs/local",
+        "decision": "bounded: rerun follow-up, Sonar->Tirion hand-off yes/no, logged",
+        "id": "analyst",
+        "kind": "agent"
+      },
+      {
+        "command": "node src/fixer.mjs",
+        "id": "fixer",
+        "kind": "agent",
+        "tool": "tirion --prompt (Vercel alibaba/qwen-3-32b)"
+      },
+      {
+        "id": "reporter",
+        "kind": "deterministic",
+        "output": "runs/local/MORNING-REPORT.md"
+      }
+    ]
+  },
+  "instructions": "Runner cycles seeded tests with checkpoint/resume. Analyst ranks flakes by frozen rule, blind to labels, logs bounded decision. Fixer hands candidate to Tirion headless, SonarQube gate fail-closed, PR only on OK exact SHA, human merges. Reporter writes honest MORNING-REPORT.md.",
+  "tools": []
+}
