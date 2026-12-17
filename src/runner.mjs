@@ -83,7 +83,10 @@ export function runCycle(dir, cycleId, results) { dir=safeDir(dir); repairTail(d
 export function runSeededCycle(dir) { dir=safeDir(dir);
   const cycleId = loadState(dir).lastCycle + 1;
   const started = Date.now();
-  const out = spawnSync(process.execPath, ['--test', 'tests/seeded.test.mjs'], {
+  const out = spawnSync(process.execPath,
+    // Pin the reporter: default is TAP under CI / non-TTY, spec otherwise,
+    // and the parser below reads spec output.
+    ['--test', '--test-reporter=spec', 'tests/seeded.test.mjs'], {
     encoding: 'utf8', timeout: 60000, input: '',
     // Strip test-runner markers: if the runner itself is invoked from a
     // test harness, inheriting them changes the child's reporter/output.
