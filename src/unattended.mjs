@@ -2,11 +2,11 @@
 // another full count). 76 cycles x 5min = >6h wall incl. pacing gaps.
 // Usage: CYCLES=76 INTERVAL_MS=300000 node src/unattended.mjs runs/proof < /dev/null
 import {appendFileSync, mkdirSync} from 'node:fs';
-import {runSeededCycle, loadState} from './runner.mjs';
+import {runSeededCycle, loadState, safeDir} from './runner.mjs';
 export async function unattended({dir='runs/local', cycles=+(process.env.CYCLES||76),
   intervalMs=+(process.env.INTERVAL_MS||300000), cycleFn=runSeededCycle,
   sleep=ms=>new Promise(r=>setTimeout(r,ms)), log=console.log, workflowFn=null}={}) {
-  mkdirSync(dir,{recursive:true});
+  dir=safeDir(dir); mkdirSync(dir,{recursive:true});
   const started=Date.now(); let stopped=false, wake=null;
   const onTerm=()=>{stopped=true; wake?.();};
   process.once('SIGTERM',onTerm); process.once('SIGINT',onTerm);

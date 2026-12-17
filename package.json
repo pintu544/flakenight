@@ -5,10 +5,10 @@
   "private": true,
   "description": "Overnight flaky-test crew: Omega runner/analyst, Tirion fixer, SonarQube gate",
   "scripts": {
-    "test": "node --test tests/runner.test.mjs tests/workflow.test.mjs tests/omega-model.test.mjs",
+    "test": "node --test tests/runner.test.mjs tests/workflow.test.mjs tests/omega-model.test.mjs tests/gate-fixes.test.mjs",
     "runner": "node src/runner.mjs",
     "report": "node src/report.mjs",
-    "test:cov": "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info tests/runner.test.mjs tests/workflow.test.mjs tests/omega-model.test.mjs",
+    "test:cov": "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info tests/runner.test.mjs tests/workflow.test.mjs tests/omega-model.test.mjs tests/gate-fixes.test.mjs",
     "unattended": "node src/unattended.mjs"
   },
   "engines": {

@@ -4,9 +4,18 @@
 import {spawnSync} from 'node:child_process';
 import {writeFileSync, mkdirSync} from 'node:fs';
 import {gateStatus, gateAllowsPR} from './sonar.mjs';
+import {safeDir} from './runner.mjs';
 
-export function fixerPrompt(candidate) { const safeName=String(candidate.name).replace(/[^a-z0-9-]/gi,'-');
-  return `Fix flaky test "${safeName}" (pass=${candidate.pass} fail=${candidate.fail} flips=${candidate.flips}). ` +
+// Candidate names reach git/gh/Tirion argv, so they are allowlist-validated
+// and rejected outright when unsafe (fail-closed) rather than rewritten.
+export function validCandidateName(name) {
+  const n = String(name ?? '');
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(n)) throw new Error('unsafe candidate name');
+  return n;
+}
+const count = n => Math.max(0, Math.trunc(Number(n) || 0));
+export function fixerPrompt(candidate) { const safeName = validCandidateName(candidate.name);
+  return `Fix flaky test "${safeName}" (pass=${count(candidate.pass)} fail=${count(candidate.fail)} flips=${count(candidate.flips)}). ` +
     'Smallest change, add regression test, do not weaken assertions. Report files changed.';
 }
 export function headSha(exec = spawnSync) {
@@ -14,8 +23,9 @@ export function headSha(exec = spawnSync) {
   return r.status === 0 ? (r.stdout || '').trim() : null;
 }
 export async function runFixer({candidate, dir = 'runs/local',
-  live = process.env.FLAKENIGHT_LIVE === '1', sha, exec = spawnSync, gateFn = gateStatus} = {}) {
-  const safeName=String(candidate.name).replace(/[^a-z0-9-]/gi,'-'); if(String(dir).includes('..')||!/^[A-Za-z0-9/_.-]+$/.test(String(dir)))throw new Error('unsafe dir');
+  live = process.env.FLAKENIGHT_LIVE === '1', sha, exec = spawnSync, gateFn = gateStatus,
+  gatePollMs = 20000} = {}) {
+  const safeName = validCandidateName(candidate.name); dir = safeDir(dir);
   mkdirSync(dir, {recursive: true});
   const branch = `flakenight/fix-${safeName}`;
   const resolvedSha = sha || headSha(exec);
@@ -28,7 +38,10 @@ export async function runFixer({candidate, dir = 'runs/local',
       ['--build-provider-profile', 'vercel', '--build-base-model',
        process.env.TIRION_MODEL || 'alibaba/qwen-3-32b', '--mode', 'build',
        '--prompt', fixerPrompt(candidate)],
-      {encoding: 'utf8', timeout: 600000, input: '', env: process.env});
+      {encoding: 'utf8', timeout: 600000, input: '',
+       // Least privilege: Tirion needs its provider config, not our
+       // Sonar/Nebius credentials (its stdout/stderr land in gate.json).
+       env: {...process.env, SONAR_TOKEN: undefined, NEBIUS_API_KEY: undefined}});
     tirion = {branch, status: r.status, stdout: (r.stdout || '').slice(-2000), stderr: (r.stderr || '').slice(-2000)};
     if (r.status !== 0) return finish({candidate: safeName, tirion, pr: false, reason: 'tirion nonzero'});
     const diff = exec('git', ['status', '--porcelain'], {encoding: 'utf8', input: ''});
@@ -47,7 +60,7 @@ export async function runFixer({candidate, dir = 'runs/local',
     gate = await gateFn({projectKey: process.env.SONAR_PROJECT_KEY || 'pintu544_flakenight',
     token: process.env.SONAR_TOKEN, sha: gateSha});
     if (!live || gate.analysedSha === gateSha) break;
-    await new Promise(r => setTimeout(r, 20000));
+    await new Promise(r => setTimeout(r, gatePollMs));
   }
   let pr = false, prUrl = null;
   if (live && gateAllowsPR(gate, gateSha)) {

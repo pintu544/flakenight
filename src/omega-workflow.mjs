@@ -31,7 +31,8 @@ export function buildOmegaWorkflow({dir='runs/local',fixerFn=runFixer,modelFn=om
     })),
     toolStep('fixer',tool('flakenight_fixer','Hand candidate to Tirion fixer, Sonar gate fail-closed',async()=>{
       const a=ctx.analysis;ctx.fixer=null;
-      if(a.decision.handOffToTirion)ctx.fixer=await fixerFn({candidate:a.candidates[0],dir,live});
+      if(a.decision.handOffToTirion){try{ctx.fixer=await fixerFn({candidate:a.candidates[0],dir,live});}
+        catch(e){ctx.fixer={pr:false,reason:e.message==='unsafe candidate name'?'unsafe candidate name (fail-closed)':'fixer error (fail-closed)'};}}
       return {fixer:ctx.fixer};
     })),
     toolStep('reporter',tool('flakenight_reporter','Write honest MORNING-REPORT.md',()=>{

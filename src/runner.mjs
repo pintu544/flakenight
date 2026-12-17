@@ -23,6 +23,9 @@ export function checkpoint(dir, state) { dir=safeDir(dir);
 function applyResults(stats, results) {
   for (const r of results) {
     if (r.status !== 'pass' && r.status !== 'fail') continue;
+    // Same allowlist as validState: drops '__proto__' and any name that
+    // could not safely reach argv/logs downstream.
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(String(r.name ?? ''))) continue;
     const st = stats[r.name] ??= {pass: 0, fail: 0, flips: 0, last: null};
     if (st.last && st.last !== r.status) st.flips++;
     st[r.status]++; st.last = r.status;
@@ -43,10 +46,24 @@ export function loadState(dir) { dir=safeDir(dir);
       lastCycle = Math.max(lastCycle, row.cycleId);
       applyResults(stats, row.results || []);
     }
-    if (lastCycle > 0) return {lastCycle, stats};
+    if (lastCycle > 0) return validState({lastCycle, stats});
   }
-  try { return JSON.parse(readFileSync(`${dir}/state.json`, 'utf8')); }
+  try { return validState(JSON.parse(readFileSync(`${dir}/state.json`, 'utf8'))); }
   catch { return {lastCycle: 0, stats: {}}; }
+}
+// state.json is untrusted input (hand-edited / torn): keep only the known
+// schema, coercing every count to a non-negative integer and dropping any
+// test name outside the allowlist, so nothing arbitrary reaches logs/args.
+export function validState(parsed) {
+  if (!parsed || typeof parsed !== 'object') return {lastCycle: 0, stats: {}};
+  const count = n => Math.max(0, Math.trunc(Number(n) || 0));
+  const stats = {};
+  for (const [name, v] of Object.entries(parsed.stats || {})) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(name)) continue;
+    stats[name] = {pass: count(v?.pass), fail: count(v?.fail), flips: count(v?.flips),
+      last: v?.last === 'pass' || v?.last === 'fail' ? v.last : null};
+  }
+  return {lastCycle: count(parsed.lastCycle), stats};
 }
 export function repairTail(dir){dir=safeDir(dir);const log=`${dir}/cycles.jsonl`;if(!existsSync(log))return 0;const buf=rf(log);if(!buf.length||buf[buf.length-1]===10)return 0;const cut=buf.lastIndexOf(10)+1;const fd=openSync(log,'r+');try{ftruncateSync(fd,cut);fsyncSync(fd)}finally{closeSync(fd)}return buf.length-cut}
 export function runCycle(dir, cycleId, results) { dir=safeDir(dir); repairTail(dir);
@@ -68,7 +85,10 @@ export function runSeededCycle(dir) { dir=safeDir(dir);
   const started = Date.now();
   const out = spawnSync(process.execPath, ['--test', 'tests/seeded.test.mjs'], {
     encoding: 'utf8', timeout: 60000, input: '',
-    env: {...process.env, FLAKE_SEED: String(cycleId)},
+    // Strip test-runner markers: if the runner itself is invoked from a
+    // test harness, inheriting them changes the child's reporter/output.
+    env: {...process.env, FLAKE_SEED: String(cycleId),
+      NODE_TEST_CONTEXT: undefined, NODE_TEST_WORKER_ID: undefined},
   });
   const seen = new Set();
   const results = [...(out.stdout || '').split('failing tests:')[0].matchAll(/^[✔✖] (.+?)(?: \(|$)/gm)]
