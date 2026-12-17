@@ -88,7 +88,9 @@ export function runSeededCycle(dir) { dir=safeDir(dir);
     // Strip test-runner markers: if the runner itself is invoked from a
     // test harness, inheriting them changes the child's reporter/output.
     env: {...process.env, FLAKE_SEED: String(cycleId),
-      NODE_TEST_CONTEXT: undefined, NODE_TEST_WORKER_ID: undefined},
+      NODE_TEST_CONTEXT: undefined, NODE_TEST_WORKER_ID: undefined,
+      // Colour codes (CI sets FORCE_COLOR) would break result parsing.
+      FORCE_COLOR: '0', NO_COLOR: '1'},
   });
   const seen = new Set();
   const results = [...(out.stdout || '').split('failing tests:')[0].matchAll(/^[✔✖] (.+?)(?: \(|$)/gm)]
