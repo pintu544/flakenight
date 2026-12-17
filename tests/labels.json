@@ -1,1 +1,14 @@
-{"stable-0":false,"flake-timing":true,"flake-order":true,"flake-shared":true,"flake-random":true}
+{
+  "stable-0": false,
+  "stable-1": false,
+  "stable-2": false,
+  "stable-3": false,
+  "stable-4": false,
+  "stable-5": false,
+  "stable-6": false,
+  "stable-7": false,
+  "flake-timing": true,
+  "flake-order": true,
+  "flake-shared": true,
+  "flake-random": true
+}

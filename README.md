@@ -1,6 +1,16 @@
 # FlakeNight
-Overnight flaky-test crew for WeMakeDevs Night Shift. Omega runner/analyst/reporter, Tirion fixer (Vercel route), SonarQube gate (GitHub Actions, fail-closed gate.json). Seeded suite disclosed synthetic: 8 stable + 4 labelled flakes, labels scorer-only.
-Run: `npm test` · `CYCLES=72 node src/runner.mjs runs/local` (5-min pacing in unattended wrapper) · `node src/report.mjs runs/local`
-Pull-the-plug: kill mid-run, restart; completed cycle_ids in cycles.jsonl never re-execute (state.json tmp+rename after jsonl flush).
-Tools: Tirion, Omega (@future-agi), SonarQube Cloud, Codex/Kiro/Grok/Cursor review seats.
-Tirion build ledger: scaffold 2026-12-17 (SHA in git log).
+Overnight flaky-test crew for WeMakeDevs Night Shift. Omega runner/analyst/reporter, Tirion fixer, SonarQube gate (GitHub Actions, fail-closed gate.json, exact analysed SHA). Seeded suite disclosed synthetic: 8 stable + 4 labelled flakes (timing/order/shared-state/random), seed = cycle id, labels scorer-only, analyst blind.
+
+## Night Shift compliance
+- Public repo started in-window (17 Dec 2026): this repo
+- SonarQube Cloud: project `pintu544_flakenight` (gate must pass on main; needs SONAR_TOKEN secret + project import)
+- >=6h unattended log: `CYCLES=72 INTERVAL_MS=300000 node src/unattended.mjs runs/proof < /dev/null` (pending live run)
+- Pull-the-plug: kill mid-run, restart; cycles.jsonl is source of truth, completed cycle_ids never re-execute
+- Demo <=3min + feedback form: pending
+
+## Run
+`npm test` · `npm run test:cov` · `node src/runner.mjs runs/local` · `node src/omega-workflow.mjs runs/local` · `node src/report.mjs runs/local`
+Fixer dry-run by default; live only with `FLAKENIGHT_LIVE=1`, PR only on Sonar OK for exact analysed SHA, human merges.
+
+Tools: Tirion, Omega (@future-agi), SonarQube Cloud, Codex/Kiro/Grok/Cursor/Claude review seats.
+Tirion build ledger: scaffold + Omega/fixer slice 2026-12-17 (SHAs in git log).
