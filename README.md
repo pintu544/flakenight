@@ -14,3 +14,4 @@ Fixer dry-run by default; live only with `FLAKENIGHT_LIVE=1`, PR only on Sonar O
 
 Tools: Tirion, Omega (@future-agi), SonarQube Cloud, Codex/Kiro/Grok/Cursor/Claude review seats.
 Tirion build ledger: scaffold + Omega/fixer slice 2026-12-17 (SHAs in git log).
+Omega status: agent manifest + Nebius model adapter live; @future-agi/omega-core 1.4.2 pinned, SDK workflow wiring pending approval to run package code. Demo/feedback drafts in DEMO-SCRIPT.md / FEEDBACK-DRAFT.md.

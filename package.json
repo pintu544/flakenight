@@ -13,5 +13,8 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.4.2"
   }
 }

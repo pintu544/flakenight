@@ -8,7 +8,7 @@
     "description": "per-test flake history",
     "enabled": true
   },
-  "model": "google/gemma-3-27b-it",
+  "model": "zai-org/GLM-5.3-Flash",
   "name": "FlakeNight",
   "workflow": {
     "steps": [

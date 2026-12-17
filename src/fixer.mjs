@@ -32,15 +32,24 @@ export async function runFixer({candidate, dir = 'runs/local',
     if (r.status !== 0) return finish({candidate: candidate.name, tirion, pr: false, reason: 'tirion nonzero'});
     const diff = exec('git', ['status', '--porcelain'], {encoding: 'utf8', input: ''});
     if (!(diff.stdout || '').trim()) return finish({candidate: candidate.name, tirion, pr: false, reason: 'no diff from tirion'});
-    exec('git', ['add', '-A'], {encoding: 'utf8', input: ''});
+    exec('git', ['add', 'src', 'tests'], {encoding: 'utf8', input: ''});
     const cm = exec('git', ['commit', '-m', `fix: ${candidate.name} (FlakeNight Tirion)`], {encoding: 'utf8', input: ''});
     if (cm.status !== 0) return finish({candidate: candidate.name, tirion, pr: false, reason: 'commit failed'});
     tirion.sha = headSha(exec);
   }
-  const gate = await gateFn({projectKey: process.env.SONAR_PROJECT_KEY || 'pintu544_flakenight',
-    token: process.env.SONAR_TOKEN, sha: resolvedSha});
+  let gateSha = live ? tirion.sha : resolvedSha;
+  if (live && !gateSha) return finish({candidate: candidate.name, tirion, pr: false, reason: 'no tirion sha, fail-closed'});
+  if (live) { const push0 = exec('git', ['push', '-u', 'origin', branch], {encoding:'utf8', input:''});
+    if (push0.status !== 0) return finish({candidate: candidate.name, tirion, pr:false, reason:'branch push failed'}); }
+  let gate;
+  for (let attempt=0; attempt<(live?30:1); attempt++) {
+    gate = await gateFn({projectKey: process.env.SONAR_PROJECT_KEY || 'pintu544_flakenight',
+    token: process.env.SONAR_TOKEN, sha: gateSha});
+    if (!live || gate.analysedSha === gateSha) break;
+    await new Promise(r => setTimeout(r, 20000));
+  }
   let pr = false, prUrl = null;
-  if (live && gateAllowsPR(gate, tirion.sha || resolvedSha)) {
+  if (live && gateAllowsPR(gate, gateSha)) {
     const push = exec('git', ['push', '-u', 'origin', branch], {encoding: 'utf8', input: ''});
     if (push.status === 0) {
       const gh = exec('gh', ['pr', 'create', '--base', 'main', '--head', branch,
@@ -51,7 +60,7 @@ export async function runFixer({candidate, dir = 'runs/local',
     }
   }
   return finish({candidate: candidate.name, sha: resolvedSha, tirion, gate, pr, prUrl,
-    reason: pr ? 'gate OK, PR opened (human merges)' : 'blocked: gate not OK for exact analysed SHA (fail-closed)'});
+    reason: pr ? 'gate OK, PR opened (human merges)' : live ? 'blocked: gate not OK for exact analysed SHA (fail-closed)' : 'dry-run: no PR'});
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(await runFixer({candidate: JSON.parse(process.argv[2] || '{"name":"flake-timing","pass":16,"fail":4,"flips":3}')}));

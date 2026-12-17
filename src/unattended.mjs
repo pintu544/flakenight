@@ -21,7 +21,7 @@ export async function unattended({dir='runs/local', cycles=+(process.env.CYCLES|
         elapsedMs:Date.now()-started,
         wait_reason:last?'final cycle':`pacing ${intervalMs}ms between rerun cycles`};
       emit(row); done.push(row);
-      if(workflowFn && r.cycleId>=20 && r.cycleId%10===0) await workflowFn({dir});
+      if(workflowFn && !stopped && ((r.cycleId>=20 && r.cycleId%10===0)||last)){try{await workflowFn({dir,live:false})}catch(e){emit({ts:new Date().toISOString(),event:'workflow_error',error:String(e.message||e)})}}
       if(!last && intervalMs>0 && !stopped)
         await Promise.race([sleep(intervalMs),new Promise(r=>wake=r)]);
     }

@@ -1,4 +1,4 @@
-import {appendFileSync, existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, openSync, fsyncSync, closeSync} from 'node:fs';
+import {appendFileSync, existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, openSync, fsyncSync, closeSync, readFileSync as rf, ftruncateSync, statSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 
 export function classify(s) {
@@ -47,7 +47,8 @@ export function loadState(dir) {
   try { return JSON.parse(readFileSync(`${dir}/state.json`, 'utf8')); }
   catch { return {lastCycle: 0, stats: {}}; }
 }
-export function runCycle(dir, cycleId, results) {
+export function repairTail(dir){const log=`${dir}/cycles.jsonl`;if(!existsSync(log))return 0;const buf=rf(log);if(!buf.length||buf[buf.length-1]===10)return 0;const cut=buf.lastIndexOf(10)+1;const fd=openSync(log,'r+');try{ftruncateSync(fd,cut);fsyncSync(fd)}finally{closeSync(fd)}return buf.length-cut}
+export function runCycle(dir, cycleId, results) { repairTail(dir);
   const s = loadState(dir);
   if (cycleId <= s.lastCycle) return {skipped: true};
   mkdirSync(dir, {recursive: true});
@@ -72,7 +73,7 @@ export function runSeededCycle(dir) {
   const results = [...(out.stdout || '').split('failing tests:')[0].matchAll(/^[✔✖] (.+?)(?: \(|$)/gm)]
     .map(m => ({name: m[1].trim(), status: m[0][0] === '✔' ? 'pass' : 'fail'}))
     .filter(r => !seen.has(r.name) && seen.add(r.name));
-  if (!results.length) results.push({name: 'suite', status: 'fail'});
+  if (out.error || out.signal || ![0,1].includes(out.status) || results.length!==12) return {aborted:true,cycleId,durationMs:Date.now()-started,seed:cycleId};
   return {...runCycle(dir, cycleId, results), cycleId, durationMs: Date.now() - started, seed: cycleId};
 }
 if (import.meta.url === `file://${process.argv[1]}`) {

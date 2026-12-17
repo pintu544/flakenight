@@ -14,9 +14,9 @@ test('no key -> deterministic fallback, not live', async () => {
 test('live model decision + receipt, no key leaked', async () => {
   const fetchFn = async (url, opts) => {
     assert.match(url, /tokenfactory\.nebius\.com/);
-    assert.equal(JSON.parse(opts.body).model, 'google/gemma-3-27b-it');
+    assert.equal(JSON.parse(opts.body).model, 'zai-org/GLM-5.3-Flash');
     return {ok: true, status: 200, json: async () => ({id: 'chatcmpl-1',
-      model: 'google/gemma-3-27b-it', usage: {total_tokens: 42},
+      model: 'zai-org/GLM-5.3-Flash', usage: {total_tokens: 42},
       choices: [{message: {content: '{"handOffToTirion":false,"reason":"wait"}'}}]})};
   };
   const r = await omegaDecision({candidates: cand, apiKey: 'test-key', fetchFn});
