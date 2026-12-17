@@ -1,28 +1,35 @@
-// Unattended pacing wrapper: stdin closed by caller, heartbeat + wait_reason logged.
-// Usage: CYCLES=72 INTERVAL_MS=300000 node src/unattended.mjs runs/proof < /dev/null
+// Unattended pacing: target total cycles (resume finishes remainder, not
+// another full count). 76 cycles x 5min = >6h wall incl. pacing gaps.
+// Usage: CYCLES=76 INTERVAL_MS=300000 node src/unattended.mjs runs/proof < /dev/null
 import {appendFileSync, mkdirSync} from 'node:fs';
-import {runSeededCycle} from './runner.mjs';
-export async function unattended({dir = 'runs/local', cycles = +(process.env.CYCLES || 72),
-  intervalMs = +(process.env.INTERVAL_MS || 300000), cycleFn = runSeededCycle,
-  sleep = ms => new Promise(r => setTimeout(r, ms)), log = console.log} = {}) {
-  mkdirSync(dir, {recursive: true});
-  let stopped = false;
-  const onTerm = () => { stopped = true; };
-  process.once('SIGTERM', onTerm); process.once('SIGINT', onTerm);
-  const done = [];
-  try {
-    for (let i = 0; i < cycles && !stopped; i++) {
-      const r = cycleFn(dir);
-      const row = {ts: new Date().toISOString(), cycleId: r.cycleId, skipped: !!r.skipped,
-        wait_reason: i + 1 < cycles ? `pacing ${intervalMs}ms between rerun cycles` : 'final cycle'};
-      appendFileSync(`${dir}/UNATTENDED.log`, JSON.stringify(row) + '\n');
-      log(JSON.stringify(row));
-      done.push(row);
-      if (i + 1 < cycles && intervalMs > 0) await sleep(intervalMs);
+import {runSeededCycle, loadState} from './runner.mjs';
+export async function unattended({dir='runs/local', cycles=+(process.env.CYCLES||76),
+  intervalMs=+(process.env.INTERVAL_MS||300000), cycleFn=runSeededCycle,
+  sleep=ms=>new Promise(r=>setTimeout(r,ms)), log=console.log, workflowFn=null}={}) {
+  mkdirSync(dir,{recursive:true});
+  const started=Date.now(); let stopped=false, wake=null;
+  const onTerm=()=>{stopped=true; wake?.();};
+  process.once('SIGTERM',onTerm); process.once('SIGINT',onTerm);
+  const emit=row=>{appendFileSync(`${dir}/UNATTENDED.log`,JSON.stringify(row)+'\n');log(JSON.stringify(row));};
+  emit({ts:new Date().toISOString(),event:'start',pid:process.pid,fromCycle:loadState(dir).lastCycle,target:cycles});
+  const done=[];
+  try{
+    while(loadState(dir).lastCycle<cycles && !stopped){
+      const r=cycleFn(dir);
+      const last=loadState(dir).lastCycle>=cycles;
+      const row={ts:new Date().toISOString(),cycleId:r.cycleId,skipped:!!r.skipped,
+        elapsedMs:Date.now()-started,
+        wait_reason:last?'final cycle':`pacing ${intervalMs}ms between rerun cycles`};
+      emit(row); done.push(row);
+      if(workflowFn && r.cycleId>=20 && r.cycleId%10===0) await workflowFn({dir});
+      if(!last && intervalMs>0 && !stopped)
+        await Promise.race([sleep(intervalMs),new Promise(r=>wake=r)]);
     }
-  } finally { process.off('SIGTERM', onTerm); process.off('SIGINT', onTerm); }
-  return {completed: done.length, stopped};
+  } finally { process.off('SIGTERM',onTerm); process.off('SIGINT',onTerm); }
+  emit({ts:new Date().toISOString(),event:stopped?'stop':'complete',elapsedMs:Date.now()-started,lastCycle:loadState(dir).lastCycle});
+  return {completed:done.length,stopped,elapsedMs:Date.now()-started};
 }
-if (import.meta.url === `file://${process.argv[1]}`) {
-  console.log(await unattended({dir: process.argv[2] || 'runs/local'}));
+if(import.meta.url===`file://${process.argv[1]}`){
+  const {runWorkflow}=await import('./omega-workflow.mjs');
+  console.log(await unattended({dir:process.argv[2]||'runs/local',workflowFn:runWorkflow}));
 }

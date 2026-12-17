@@ -30,11 +30,17 @@ export async function runFixer({candidate, dir = 'runs/local',
       {encoding: 'utf8', timeout: 600000, input: '', env: process.env});
     tirion = {branch, status: r.status, stdout: (r.stdout || '').slice(-2000), stderr: (r.stderr || '').slice(-2000)};
     if (r.status !== 0) return finish({candidate: candidate.name, tirion, pr: false, reason: 'tirion nonzero'});
+    const diff = exec('git', ['status', '--porcelain'], {encoding: 'utf8', input: ''});
+    if (!(diff.stdout || '').trim()) return finish({candidate: candidate.name, tirion, pr: false, reason: 'no diff from tirion'});
+    exec('git', ['add', '-A'], {encoding: 'utf8', input: ''});
+    const cm = exec('git', ['commit', '-m', `fix: ${candidate.name} (FlakeNight Tirion)`], {encoding: 'utf8', input: ''});
+    if (cm.status !== 0) return finish({candidate: candidate.name, tirion, pr: false, reason: 'commit failed'});
+    tirion.sha = headSha(exec);
   }
   const gate = await gateFn({projectKey: process.env.SONAR_PROJECT_KEY || 'pintu544_flakenight',
     token: process.env.SONAR_TOKEN, sha: resolvedSha});
   let pr = false, prUrl = null;
-  if (live && gateAllowsPR(gate, resolvedSha)) {
+  if (live && gateAllowsPR(gate, tirion.sha || resolvedSha)) {
     const push = exec('git', ['push', '-u', 'origin', branch], {encoding: 'utf8', input: ''});
     if (push.status === 0) {
       const gh = exec('gh', ['pr', 'create', '--base', 'main', '--head', branch,

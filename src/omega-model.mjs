@@ -30,7 +30,7 @@ export async function omegaDecision({candidates = [], ranked = [],
     const res = await fetchFn(OMEGA_ENDPOINT, {
       method: 'POST',
       headers: {Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json'},
-      body: JSON.stringify({model, max_tokens: 200, temperature: 0,
+      body: JSON.stringify({model, max_tokens: 800, temperature: 0,
         messages: [{role: 'user', content: prompt}]}),
       signal: AbortSignal.timeout(timeoutMs),
     });

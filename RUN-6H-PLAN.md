@@ -6,8 +6,8 @@ Note: Nebius gemma-3-27b-it leaves Serverless 2026-12-21; set
 OMEGA_MODEL=zai-org/GLM-5.3-Flash after that date.
 
 Command (VM, stdin closed):
-`CYCLES=72 INTERVAL_MS=300000 node src/unattended.mjs runs/proof < /dev/null`
-= 72 cycles x 5min pacing = 6h wall, heartbeat UNATTENDED.log each cycle.
+`CYCLES=76 INTERVAL_MS=300000 node src/unattended.mjs runs/proof < /dev/null`
+= 76 cycles x 5min pacing = >6h wall, heartbeat UNATTENDED.log each cycle.
 
 Insurance run: 21->22 Dec overnight. Primary: 22->23 Dec overnight.
 Retry slot: 23 Dec morning (shorter, only if insurance log exists).
