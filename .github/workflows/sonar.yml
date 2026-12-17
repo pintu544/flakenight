@@ -8,6 +8,7 @@ jobs:
         with: {fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
+      - run: npm ci
       - run: npm test
       - run: mkdir -p coverage && npm run test:cov
       - uses: SonarSource/sonarqube-scan-action@v5
