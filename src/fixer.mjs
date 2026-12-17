@@ -23,7 +23,10 @@ export async function runFixer({candidate, dir = 'runs/local',
   if (live) {
     const sw = exec('git', ['switch', '-c', branch], {encoding: 'utf8', input: ''});
     if (sw.status !== 0) return finish({candidate: candidate.name, tirion, pr: false, reason: 'branch create failed'});
-    const r = exec('tirion', ['--prompt', fixerPrompt(candidate)],
+    const r = exec(process.env.TIRION_BIN || 'tirion',
+      ['--build-provider-profile', 'vercel', '--build-base-model',
+       process.env.TIRION_MODEL || 'alibaba/qwen-3-32b', '--mode', 'build',
+       '--prompt', fixerPrompt(candidate)],
       {encoding: 'utf8', timeout: 600000, input: '', env: process.env});
     tirion = {branch, status: r.status, stdout: (r.stdout || '').slice(-2000), stderr: (r.stderr || '').slice(-2000)};
     if (r.status !== 0) return finish({candidate: candidate.name, tirion, pr: false, reason: 'tirion nonzero'});

@@ -3,6 +3,7 @@
 import {appendFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {loadState,classify,score} from './runner.mjs';
 import {runFixer} from './fixer.mjs';
+import {omegaDecision} from './omega-model.mjs';
 export const STEPS=['runner','analyst','fixer','reporter'];
 export function analyst(state){
   const ranked=Object.entries(state.stats).map(([name,s])=>({name,...s,flaky:classify(s),failRate:s.pass+s.fail?s.fail/(s.pass+s.fail):0}))
@@ -10,11 +11,13 @@ export function analyst(state){
   const candidates=ranked.filter(r=>r.flaky);
   return {ranked,candidates,decision:{rerunFollowUp:candidates.length>0,handOffToTirion:candidates.length>0,reason:candidates.length?`${candidates.length} flaky by frozen rule`:'none flaky yet'}};
 }
-export async function runWorkflow({dir='runs/local',labels={},fixerFn=runFixer}={}){
+export async function runWorkflow({dir='runs/local',labels={},fixerFn=runFixer,modelFn=omegaDecision}={}){
   mkdirSync(dir,{recursive:true});
   const state=loadState(dir); // runner step output (cycles already checkpointed)
   const a=analyst(state);
-  appendFileSync(`${dir}/decisions.jsonl`,JSON.stringify({ts:new Date().toISOString(),step:'analyst',...a.decision,candidates:a.candidates.map(c=>c.name)})+'\n');
+  const m=await modelFn({candidates:a.candidates,ranked:a.ranked});
+  a.decision={...a.decision,...m.decision};
+  appendFileSync(`${dir}/decisions.jsonl`,JSON.stringify({ts:new Date().toISOString(),step:'analyst',...a.decision,candidates:a.candidates.map(c=>c.name),model:m.receipt})+'\n');
   // omega-memory: per-test flake history snapshot
   writeFileSync(`${dir}/memory.json`,JSON.stringify({updated:new Date().toISOString(),history:a.ranked},null,2));
   let fixer=null;
