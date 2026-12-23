@@ -1,0 +1,17 @@
+{
+  "candidate": "flake-order",
+  "sha": "45ac82338b027746c9c948196961c674fc142be2",
+  "tirion": {
+    "skipped": true,
+    "branch": "flakenight/fix-flake-order"
+  },
+  "gate": {
+    "status": "ERROR",
+    "reason": "no SONAR_TOKEN",
+    "sha": "45ac82338b027746c9c948196961c674fc142be2",
+    "analysedSha": null
+  },
+  "pr": false,
+  "prUrl": null,
+  "reason": "dry-run: no PR"
+}

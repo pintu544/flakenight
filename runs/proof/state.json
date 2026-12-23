@@ -1,0 +1,77 @@
+{
+  "lastCycle": 76,
+  "stats": {
+    "stable-0": {
+      "pass": 76,
+      "fail": 0,
+      "flips": 0,
+      "last": "pass"
+    },
+    "stable-1": {
+      "pass": 76,
+      "fail": 0,
+      "flips": 0,
+      "last": "pass"
+    },
+    "stable-2": {
+      "pass": 76,
+      "fail": 0,
+      "flips": 0,
+      "last": "pass"
+    },
+    "stable-3": {
+      "pass": 76,
+      "fail": 0,
+      "flips": 0,
+      "last": "pass"
+    },
+    "stable-4": {
+      "pass": 76,
+      "fail": 0,
+      "flips": 0,
+      "last": "pass"
+    },
+    "stable-5": {
+      "pass": 76,
+      "fail": 0,
+      "flips": 0,
+      "last": "pass"
+    },
+    "stable-6": {
+      "pass": 76,
+      "fail": 0,
+      "flips": 0,
+      "last": "pass"
+    },
+    "stable-7": {
+      "pass": 76,
+      "fail": 0,
+      "flips": 0,
+      "last": "pass"
+    },
+    "flake-timing": {
+      "pass": 62,
+      "fail": 14,
+      "flips": 6,
+      "last": "pass"
+    },
+    "flake-order": {
+      "pass": 60,
+      "fail": 16,
+      "flips": 32,
+      "last": "pass"
+    },
+    "flake-shared": {
+      "pass": 57,
+      "fail": 19,
+      "flips": 7,
+      "last": "pass"
+    },
+    "flake-random": {
+      "pass": 60,
+      "fail": 16,
+      "flips": 8,
+      "last": "pass"
+    }
+  }
+}
