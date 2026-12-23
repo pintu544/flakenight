@@ -4,7 +4,7 @@ Overnight flaky-test crew for WeMakeDevs Night Shift. Omega runner/analyst/repor
 ## Night Shift compliance
 - Public repo started in-window (17 Dec 2026): this repo
 - SonarQube Cloud: project `pintu544_flakenight` (gate must pass on main; needs SONAR_TOKEN secret + project import)
-- >=6h unattended log: `CYCLES=76 INTERVAL_MS=300000 node src/unattended.mjs runs/proof < /dev/null` (pending live run)
+- >=6h unattended log: **completed 21 Dec 2026 — 76/76 cycles in 6h57m** (`CYCLES=76 INTERVAL_MS=300000 node src/unattended.mjs runs/proof < /dev/null`). All 4 seeded flakes detected (flake-order 60 pass/16 fail, flake-random 60/16, flake-shared 57/19, flake-timing 62/14); all 8 stable tests passed 76/76. Run artifacts (`UNATTENDED.log`, `cycles.jsonl`, `MORNING-REPORT.md`) are kept out of git via `.gitignore` and supplied with the submission.
 - Pull-the-plug: kill mid-run, restart; cycles.jsonl is source of truth, completed cycle_ids never re-execute
 - Demo <=3min + feedback form: pending
 
